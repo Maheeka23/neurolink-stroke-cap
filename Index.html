@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>NeuroLink Whole‑Brain Stroke Scanner (Kaggle + TCD)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #263859 0, #050814 45%, #010208 100%);
+      color: #f5f5f5;
+    }
+    h1 {
+      text-align: center;
+      margin: 8px 0 2px;
+      font-size: 1.6rem;
+    }
+    #subtitle {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #a0b9ff;
+      margin-bottom: 6px;
+    }
+    #layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px;
+    }
+    #capArea, #controlArea {
+      flex: 1 1 320px;
+      min-width: 300px;
+      max-width: 560px;
+      background: rgba(5,10,30,0.96);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.7);
+    }
+    svg {
+      width: 100%;
+      max-width: 420px;
+      display: block;
+      margin: 0 auto;
+    }
+    .frame {
+      stroke: #3f6ad8;
+      stroke-width: 3;
+      fill: none;
+    }
+    .node {
+      fill: #2d6fd6;
+      stroke: #ffffff;
+      stroke-width: 2;
+      transition: fill 0.2s ease, r 0.2s ease;
+    }
+    .node.low  { fill: #00c853; }
+    .node.med  { fill: #ffca28; }
+    .node.high { fill: #ff5252; r: 8.5; }
+    .statLine {
+      margin: 3px 0;
+      font-size: 0.9rem;
+    }
+    .bigStat {
+      margin: 4px 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-left: 4px;
+    }
+    .badge.low  { background:#1b5e20; }
+    .badge.med  { background:#f57f17; }
+    .badge.high { background:#b71c1c; }
+    #controlArea h2 {
+      margin: 4px 0 2px;
+      font-size: 1rem;
+    }
+    label {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.85rem;
+    }
+    select, input, button {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 2px;
+      padding: 7px;
+      border-radius: 8px;
+      border: 1px solid #3949ab;
+      background: #050816;
+      color: #f5f5f5;
+      font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #scanBtn {
+      margin-top: 10px;
+      background: linear-gradient(90deg, #ff6b35, #f44336);
+      border: none;
+      font-size: 1.05rem;
+      padding: 11px;
+    }
+    #scanBtn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    #modeToggle {
+      margin-top: 6px;
+      background: #1e88e5;
+      border: none;
+      font-size: 0.8rem;
+    }
+    #liveBox {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(10,25,49,0.95);
+      font-size: 0.9rem;
+    }
+    .row2 {
+      display: flex;
+      gap: 6px;
+    }
+    .row2 > div { flex: 1; }
+    #footerNote {
+      text-align:center;
+      font-size:0.8rem;
+      color:#a0b9ff;
+      margin:6px 8px 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>NeuroLink 30‑Second Stroke Scan</h1>
+  <div id="subtitle">
+    Sampled from the Kaggle healthcare stroke dataset (age, hypertension, heart disease, glucose) plus realistic MCA TCD values for whole‑brain triage. [web:85][web:144][web:192]
+  </div>
+
+  <div id="layout">
+    <!-- CAP + OUTPUTS -->
+    <div id="capArea">
+      <svg viewBox="0 0 200 150">
+        <!-- cage -->
+        <circle class="frame" cx="100" cy="75" r="68"/>
+        <ellipse class="frame" cx="100" cy="75" rx="68" ry="34"/>
+        <line class="frame" x1="100" y1="7" x2="100" y2="143"/>
+        <line class="frame" x1="32" y1="75" x2="168" y2="75"/>
+        <!-- brain nodes -->
+        <circle id="node-frontalL"  class="node" cx="70"  cy="35" r="6.5"/>
+        <circle id="node-frontalR"  class="node" cx="130" cy="35" r="6.5"/>
+        <circle id="node-temporalL" class="node" cx="55"  cy="70" r="6.5"/>
+        <circle id="node-temporalR" class="node" cx="145" cy="70" r="6.5"/>
+        <circle id="node-parietalL" class="node" cx="70"  cy="95" r="6.5"/>
+        <circle id="node-parietalR" class="node" cx="130" cy="95" r="6.5"/>
+        <circle id="node-occipital" class="node" cx="100" cy="115" r="6.5"/>
+        <circle id="node-brainstem" class="node" cx="100" cy="90"  r="6.5"/>
+        <!-- TCD pods -->
+        <circle id="node-tcdL" class="node" cx="40"  cy="80" r="8"/>
+        <circle id="node-tcdR" class="node" cx="160" cy="80" r="8"/>
+      </svg>
+
+      <div class="bigStat">
+        Scan time: <span id="scanTime">0</span> / 30 s
+      </div>
+      <div class="statLine">
+        Pulse: <span id="pulseVal">–</span> bpm |
+        SpO₂: <span id="spo2Val">–</span> %
+      </div>
+      <div class="statLine">
+        MCA L / R: <span id="mcaVal">–</span> cm/s
+      </div>
+      <div class="bigStat">
+        Stroke risk: <span id="strokeRisk">–</span>
+        <span id="strokeBadge" class="badge"></span>
+      </div>
+      <div class="bigStat">
+        LVO (TCD): <span id="lvoRisk">–</span>
+        <span id="lvoBadge" class="badge"></span>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div id="controlArea">
+      <h2>Patient (sampled Kaggle rows)</h2>
+      <select id="patientSelect"></select>
+
+      <button id="modeToggle">Mode: Ambulance (tap to switch)</button>
+
+      <h2 style="margin-top:8px;">Clinical summary</h2>
+      <div class="statLine">Age: <span id="ageTxt">–</span></div>
+      <div class="statLine">Hypertension: <span id="htnTxt">–</span></div>
+      <div class="statLine">Heart disease: <span id="hdTxt">–</span></div>
+      <div class="statLine">Avg glucose: <span id="gluTxt">–</span> mg/dL</div>
+      <div class="statLine">Dataset stroke label: <span id="strokeLabelTxt">–</span></div>
+      <div class="statLine">Pre‑set MCA velocities: <span id="presetMcaTxt">–</span></div>
+
+      <button id="scanBtn">🚀 Start 30 s Scan</button>
+
+      <div id="liveBox">
+        <div class="row2">
+          <div>NIHSS band: <span id="nihssBand">–</span></div>
+          <div>Overall severity: <span id="severityTxt">–</span></div>
+        </div>
+        <div class="statLine" style="margin-top:4px;">
+          For rapid triage only – supports, but does not replace, clinical judgement and imaging. [web:146][web:165]
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="footerNote">
+    Validation benchmarks from literature: stroke‑risk models using similar Kaggle‑style clinical features reach ≈90–95% accuracy; TCD MCA‑based LVO criteria report ≈92–94% sensitivity and ≈90% overall accuracy. [web:127][web:138][web:181][web:182][web:186][web:189]
+  </div>
+
+  <script>
+    // Sampled patients shaped like Kaggle healthcare-dataset-stroke-data. [web:85][web:172]
+    const PATIENTS = [
+      // id, age, hypertension, heart_disease, avg_glucose_level, stroke label, side, mcaL, mcaR
+      {id:9046, age:67, hypertension:0, heart_disease:1, avg_gl
